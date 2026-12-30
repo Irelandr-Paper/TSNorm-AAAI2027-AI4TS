@@ -3,23 +3,17 @@ import torch
 import random
 import numpy as np
 
-from exp.exp_anomaly_detection import Exp_Anomaly_Detection
-from exp.exp_classification import Exp_Classification
-from exp.exp_imputation import Exp_Imputation
-from exp.exp_long_term_forecasting import Exp_Long_Term_Forecast
-from exp.exp_long_term_forecasting_norm import Exp_Long_Term_Forecast_Norm
-
 if __name__ == '__main__':
     fix_seed = 2021
     random.seed(fix_seed)
     torch.manual_seed(fix_seed)
     np.random.seed(fix_seed)
 
-    parser = argparse.ArgumentParser(description='iTransformer')
+    parser = argparse.ArgumentParser(description='TSNorm forecasting')
 
     # basic config
-    parser.add_argument('--task_name', type=str, required=False, default='long_term_forecast',
-                        help='task name, options:[long_term_forecast, short_term_forecast, imputation, classification, anomaly_detection]')
+    parser.add_argument('--task_name', default='long_term_forecast',
+                        choices=['long_term_forecast', 'short_term_forecast'])
     parser.add_argument('--is_training', type=int, required=True, default=1, help='status')
     parser.add_argument('--model_id', type=str, required=True, default='test', help='model id')
     parser.add_argument('--model', type=str, required=True, default='iTransformer',
@@ -41,12 +35,6 @@ if __name__ == '__main__':
     parser.add_argument('--label_len', type=int, default=48, help='start token length')
     parser.add_argument('--pred_len', type=int, default=96, help='prediction sequence length')
     parser.add_argument('--inverse', action='store_true', help='inverse output data', default=False)
-
-    # inputation task
-    parser.add_argument('--mask_rate', type=float, default=0.25, help='mask ratio')
-
-    # anomaly detection task
-    parser.add_argument('--anomaly_ratio', type=float, default=0.25, help='prior anomaly ratio (%)')
 
     # model define
     parser.add_argument('--enc_in', type=int, default=7, help='encoder input size')
@@ -114,14 +102,7 @@ if __name__ == '__main__':
     print('Args in experiment:')
     print(args)
 
-    if args.task_name == 'anomaly_detection':
-        Exp = Exp_Anomaly_Detection
-    elif args.task_name == 'classification':
-        Exp = Exp_Classification
-    elif args.task_name == 'imputation':
-        Exp = Exp_Imputation
-    else:
-        Exp = Exp_Long_Term_Forecast_Norm
+    from exp.exp_long_term_forecasting_norm import Exp_Long_Term_Forecast_Norm
 
     if args.is_training:
         for ii in range(args.itr):
@@ -145,7 +126,7 @@ if __name__ == '__main__':
                 args.distil,
                 args.des, ii)
             args.setting = setting
-            exp = Exp(args)  # set exp
+            exp = Exp_Long_Term_Forecast_Norm(args)
 
             print('>>>>>>>start training : {}>>>>>>>>>>>>>>>>>>>>>>>>>>'.format(setting))
             exp.train(setting)
@@ -174,7 +155,7 @@ if __name__ == '__main__':
             args.distil,
             args.des, ii)
         args.setting = setting
-        exp = Exp(args)  # set exp
+        exp = Exp_Long_Term_Forecast_Norm(args)
 
         print('>>>>>>>testing : {}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'.format(setting))
         exp.test(setting, test=1)
